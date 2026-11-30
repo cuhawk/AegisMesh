@@ -1,5 +1,10 @@
 # AegisMesh
 
+[![Architecture & Case Study](https://img.shields.io/badge/Case%20Study-sourald.com-0ea5e9?style=flat-square)](https://sourald.com/writing/oauth21-postgres-force-rls/) [![Interactive Demos](https://img.shields.io/badge/Live%20Demos-sourald.com%2Fdemos-6366f1?style=flat-square)](https://sourald.com/demos/)
+
+![AegisMesh verified terminal benchmark](assets/demo-terminal.svg)
+
+
 AegisMesh compiles a multi-tenant workload intent into Cilium, Istio, Kubernetes Gateway API, SPIRE, Tetragon, Kyverno, AWS IAM, and GCP IAM and VPC Service Controls policies. Its Go prover checks shortest capability paths for denied reachability, metadata SSRF and the Lethal Trifecta before emitting artifacts.
 
 ## Try it
