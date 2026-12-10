@@ -56,4 +56,12 @@ jobs:
           go run ./cmd/aegismesh drift -intent examples/wave6.json -live "$wave6/verified-live.json"
           terraform -chdir="$wave6" init -backend=false -input=false
           terraform -chdir="$wave6" validate
+      - name: Compile and validate Wave 7 eBPF FileGuard and SARIF 2.1.0
+        run: |
+          export PATH="${RUNNER_TEMP}:$PATH"
+          wave7="${RUNNER_TEMP}/aegismesh-wave7"
+          go run ./cmd/aegismesh prove -intent examples/wave7.json -format sarif -sarif "${RUNNER_TEMP}/wave7.sarif.json"
+          go run ./cmd/aegismesh compile -intent examples/wave7.json -previous-tf examples/legacy-iam.tf.json -out "$wave7"
+          python tests/validate_artifacts.py "$wave7" --example wave7.json
+          go run ./cmd/aegismesh drift -intent examples/wave7.json -live "$wave7/verified-live.json" -format sarif -sarif "${RUNNER_TEMP}/wave7-drift.sarif.json"
       - run: go run ./benchmarks/run_bench.go

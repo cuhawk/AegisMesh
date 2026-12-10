@@ -15,6 +15,7 @@ import (
 	"github.com/cuhawk/AegisMesh/internal/drift"
 	"github.com/cuhawk/AegisMesh/internal/intent"
 	"github.com/cuhawk/AegisMesh/internal/prover"
+	"github.com/cuhawk/AegisMesh/internal/sarif"
 	"github.com/pmezard/go-difflib/difflib"
 	"go.yaml.in/yaml/v3"
 )
@@ -40,6 +41,8 @@ func run(args []string) error {
 	previous := flags.String("previous-tf", "", "previous Terraform JSON for an offline migration diff")
 	cluster := flags.String("cluster", "", "cluster to compare for federated drift")
 	live := flags.String("live", "", "exported Kubernetes List JSON")
+	format := flags.String("format", "", "output format for prove/drift: text, json, or sarif")
+	sarifOut := flags.String("sarif", "", "optional SARIF 2.1.0 report output path for prove/drift")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -57,10 +60,40 @@ func run(args []string) error {
 	}
 	switch args[0] {
 	case "prove":
-		if err := prover.RequireSafe(in); err != nil {
-			return err
+		findings := prover.Check(in)
+		if *sarifOut != "" || *format == "sarif" {
+			doc := sarif.FromFindings(*input, findings)
+			if *sarifOut != "" {
+				if err := writeJSON(*sarifOut, doc); err != nil {
+					return err
+				}
+			}
+			if *format == "sarif" {
+				printed, err := compiler.JSON(doc)
+				if err != nil {
+					return err
+				}
+				if _, err := os.Stdout.Write(printed); err != nil {
+					return err
+				}
+			}
+		} else if *format == "json" {
+			printed, err := compiler.JSON(findings)
+			if err != nil {
+				return err
+			}
+			if _, err := os.Stdout.Write(printed); err != nil {
+				return err
+			}
+		} else if *format != "" && *format != "text" {
+			return fmt.Errorf("unknown format %q", *format)
 		}
-		fmt.Println("All modeled invariants hold.")
+		if len(findings) != 0 {
+			return fmt.Errorf("policy rejected: %v", findings)
+		}
+		if *format == "" || *format == "text" {
+			fmt.Println("All modeled invariants hold.")
+		}
 		return nil
 	case "compile":
 		if *out == "" {
@@ -112,12 +145,38 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	printed, err := compiler.JSON(changes)
-	if err != nil {
-		return err
-	}
-	if _, err := os.Stdout.Write(printed); err != nil {
-		return err
+	if *sarifOut != "" || *format == "sarif" {
+		doc := sarif.FromDrift(*live, changes)
+		if *sarifOut != "" {
+			if err := writeJSON(*sarifOut, doc); err != nil {
+				return err
+			}
+		}
+		if *format == "sarif" {
+			printed, err := compiler.JSON(doc)
+			if err != nil {
+				return err
+			}
+			if _, err := os.Stdout.Write(printed); err != nil {
+				return err
+			}
+		} else {
+			printed, err := compiler.JSON(changes)
+			if err != nil {
+				return err
+			}
+			if _, err := os.Stdout.Write(printed); err != nil {
+				return err
+			}
+		}
+	} else {
+		printed, err := compiler.JSON(changes)
+		if err != nil {
+			return err
+		}
+		if _, err := os.Stdout.Write(printed); err != nil {
+			return err
+		}
 	}
 	if len(changes) != 0 {
 		return errors.New("policy drift detected")

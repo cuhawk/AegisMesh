@@ -27,6 +27,7 @@ type Workload struct {
 	Admission      *Admission   `json:"admission,omitempty"`
 	TrustDomain    string       `json:"trustDomain,omitempty"`
 	ExecAllowlist  []string     `json:"execAllowlist,omitempty"`
+	FileGuard      *FileGuard   `json:"fileGuard,omitempty"`
 	ID             string       `json:"id"`
 	Namespace      string       `json:"namespace"`
 	ServiceAccount string       `json:"serviceAccount"`

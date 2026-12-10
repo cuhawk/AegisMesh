@@ -111,6 +111,7 @@ func Check(in intent.Intent) []Finding {
 		}
 		checkWorkloadPolicy(in, w, add)
 		checkAdmission(w, add)
+		checkFileGuard(w, add)
 		identity := w.Principal(in.TrustDomain)
 		if old, exists := identities[identity]; exists {
 			add("shared workload identity", old, w.ID)

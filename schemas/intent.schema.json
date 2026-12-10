@@ -141,6 +141,41 @@
         },
         "admission": {
           "$ref": "#/$defs/admission"
+        },
+        "fileGuard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "denyPaths"
+          ],
+          "properties": {
+            "denyPaths": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "maxLength": 255,
+                "pattern": "^(?:/(?!\\.{1,2}(?:/|$))[A-Za-z0-9._@:-]+)+$"
+              }
+            },
+            "allowBinaries": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "maxLength": 255,
+                "pattern": "^(?:/(?!\\.{1,2}(?:/|$))[A-Za-z0-9._@:-]+)+$"
+              }
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "Override",
+                "Sigkill"
+              ]
+            }
+          }
         }
       }
     },

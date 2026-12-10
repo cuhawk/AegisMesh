@@ -215,10 +215,35 @@ def validate_deployment(directory, bundle, schemas, workloads, trust_domain, par
         assert entry["parent_id"] == parent
         assert entry.get("federates_with", []) == sorted(peers)
     expected_runtime = {w["id"]: w for w in workloads if "execAllowlist" in w}
-    assert {obj["metadata"]["name"] for obj in bundle.get("tetragon", [])} == expected_runtime.keys()
+    expected_fileguards = {w["id"] + "-fileguard": w for w in workloads if w.get("fileGuard")}
+    assert {obj["metadata"]["name"] for obj in bundle.get("tetragon", [])} == (
+        expected_runtime.keys() | expected_fileguards.keys()
+    )
     agent_ids = {w["id"] for w in workloads if w.get("admission")}
     for obj in bundle.get("tetragon", []):
-        w = expected_runtime[obj["metadata"]["name"]]
+        name = obj["metadata"]["name"]
+        if name in expected_fileguards:
+            w = expected_fileguards[name]
+            fg = w["fileGuard"]
+            assert obj["metadata"]["namespace"] == w["namespace"]
+            action = {"action": "Sigkill"} if fg.get("action") == "Sigkill" else {"action": "Override", "argError": -13}
+            sel = {
+                "matchArgs": [{"index": 0, "operator": "Prefix", "values": sorted(fg["denyPaths"])}],
+                "matchActions": [action],
+            }
+            if fg.get("allowBinaries"):
+                sel["matchBinaries"] = [{"operator": "NotIn", "values": sorted(fg["allowBinaries"])}]
+            assert obj["spec"] == {
+                "podSelector": {"matchLabels": {"aegismesh.io/workload": w["id"]}},
+                "kprobes": [{
+                    "call": "security_file_open",
+                    "syscall": False,
+                    "args": [{"index": 0, "type": "file"}],
+                    "selectors": [sel],
+                }],
+            }
+            continue
+        w = expected_runtime[name]
         assert obj["metadata"]["namespace"] == w["namespace"]
         expected = {
             "podSelector": {"matchLabels": {"aegismesh.io/workload": w["id"]}},

@@ -110,3 +110,16 @@ Measured on Go 1.24.13, linux/amd64, with `GOMAXPROCS=3` and 50 timed runs per o
 | 50 | 0.327372 | 2.003203 | 0.080170 | 1.124876 |
 | 250 | 1.623346 | 7.097447 | 0.740547 | 5.887447 |
 | 1000 | 10.829638 | 38.236583 | 5.891579 | 26.299110 |
+
+## Wave 7 (v1.1.0): Tetragon eBPF Credential-File Guards & SARIF 2.1.0
+
+`AegisMesh v1.1.0` adds workload credential-file open enforcement and GitHub Code Scanning SARIF 2.1.0 output:
+
+- **Tetragon `security_file_open` eBPF FileGuard (`fileGuard`):** Workloads can declare `fileGuard.denyPaths`, optional `allowBinaries` (proven to be a subset of `execAllowlist`), and `action` (`Override` EACCES `-13` or `Sigkill`). For `untrusted` workloads, the prover rejects any `fileGuard` that omits Kubernetes ServiceAccount token paths (`/var/run/secrets/kubernetes.io/serviceaccount`) or `/proc/self/environ` (expanding the hostile-mutation proof suite from `82/82` to `96/96` mutations caught).
+- **SARIF 2.1.0 Prover & Drift Output (`-format sarif`, `-sarif FILE`):** Both `aegismesh prove` and `aegismesh drift` now emit spec-compliant SARIF 2.1.0 reports with deterministic `AEGIS-001`..`AEGIS-010` and `AEGIS-DRIFT-001` rule IDs and CVSS-mapped `security-severity` metadata for CI/CD Code Scanning gates:
+
+```sh
+go run ./cmd/aegismesh prove -intent examples/wave7.json -format sarif -sarif prove.sarif.json
+go run ./cmd/aegismesh compile -intent examples/wave7.json -previous-tf examples/legacy-iam.tf.json -out ./compiled-wave7
+go run ./cmd/aegismesh drift -intent examples/wave7.json -live exported.json -format sarif -sarif drift.sarif.json
+```

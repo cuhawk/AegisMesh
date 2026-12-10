@@ -246,6 +246,13 @@ func Compile(in intent.Intent) (Bundle, error) {
 				target.Tetragon = append(target.Tetragon, policy)
 			}
 		}
+		if w.FileGuard != nil {
+			guard := fileGuardPolicy(w)
+			b.Tetragon = append(b.Tetragon, guard)
+			if target := b.Clusters[cluster]; target != nil {
+				target.Tetragon = append(target.Tetragon, guard)
+			}
+		}
 		if role := roles[w.ID]; role != "" {
 			sa := object{
 				"apiVersion": "v1", "kind": "ServiceAccount", "metadata": object{
